@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useEmrStore } from '@/stores/emr'
 import { useStaffStore } from '@/stores/staff'
 import { APP_NAME } from '@/config/app'
@@ -8,10 +8,16 @@ import { formatDate, patientAge, patientName } from '@/config/opd'
 import type { Physician, Prescription, VisitRecord } from '@/types'
 
 /**
- * A prescription sheet, laid out for A5/letter paper. Opens in its own tab
- * without the app shell, so the browser's print dialog prints just the Rx.
+ * A prescription sheet, laid out for A5/letter paper, outside the app shell so
+ * the browser's print dialog prints just the Rx.
+ *
+ * The Print buttons open it in the same tab, not a new one: a new tab makes the
+ * browser request this deep URL from the server, which 404s on any host not set
+ * up to serve index.html for every path. They also pass ?auto=1 so the print
+ * dialog opens by itself instead of waiting for a second click.
  */
 const route = useRoute()
+const router = useRouter()
 const emr = useEmrStore()
 const staff = useStaffStore()
 
@@ -37,7 +43,23 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+
+  if (route.query.auto && prescriptions.value.length) {
+    // Drop the flag first, so a refresh or coming back here does not re-print.
+    await router.replace({ query: {} })
+    await nextTick()
+    // Print in the real typeface, not the fallback it shows while loading.
+    await document.fonts?.ready
+    window.print()
+  }
 })
+
+// Back to wherever Print was clicked; a pasted link has nowhere to go back to.
+const goBack = () => {
+  if (window.history.state?.back) router.back()
+  else if (visit.value) router.push({ name: 'patient-detail', params: { id: visit.value.patient_id } })
+  else router.push({ name: 'dashboard' })
+}
 
 const patient = computed(() => visit.value?.patient ?? null)
 const prescriptions = computed(() => visit.value?.consultation?.prescriptions ?? [])
@@ -61,6 +83,7 @@ const printSheet = () => window.print()
 <template>
   <div class="print-page">
     <div class="print-toolbar no-print">
+      <v-btn variant="text" prepend-icon="mdi-arrow-left" @click="goBack">Back</v-btn>
       <v-btn color="primary" prepend-icon="mdi-printer-outline" :disabled="!visit" @click="printSheet">
         Print
       </v-btn>

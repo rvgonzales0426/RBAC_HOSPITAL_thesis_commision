@@ -73,8 +73,7 @@ const noteSections = computed(() => {
           size="small"
           variant="text"
           prepend-icon="mdi-printer-outline"
-          :to="{ name: 'print-prescription', params: { visitId: visit.id } }"
-          target="_blank"
+          :to="{ name: 'print-prescription', params: { visitId: visit.id }, query: { auto: '1' } }"
         >
           Print
         </v-btn>
