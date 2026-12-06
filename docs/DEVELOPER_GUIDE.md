@@ -639,10 +639,11 @@ Every migration should be re-runnable (`create … if not exists`, `drop … if 
 2. Set the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Vercel warns that `VITE_` values are public; that's expected for both. Choose **Config**.
 3. **Redeploy** after changing variables. Vite bakes them in at build time.
 4. In Supabase **Authentication → URL configuration**, set the Site URL to the Vercel domain and add `<domain>/reset-password`.
-5. It's a single-page app. For a hard refresh on a deep link such as `/queue` to work, the host must serve `index.html` for every path. On Vercel, add a `vercel.json` with:
+5. It's a single-page app. For a hard refresh on a deep link such as `/queue` to work, the host must serve `index.html` for every path. The repo's `vercel.json` does this on Vercel:
    ```json
    { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
    ```
+   On any other host, set up the same fallback. Without it, a refresh on any page except `/` returns 404, and so does the reset-password link in the email.
 
 ### Before real clinical use
 
